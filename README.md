@@ -1,3 +1,14 @@
+> **This is PortHub's fork** of [mkxp-z Reworked](https://github.com/BookerRues9/mkxp-z-android-reworked) by BookerRues9.
+> [PortHub](https://github.com/PepePondo/PortHub) installs its Android build to run RPG Maker XP, VX and VX Ace games you own. What differs:
+>
+> - `PortHubLaunchActivity` starts a game from the folder PortHub prepared, after asking once for file access.
+> - Games made for the original mkxp run: their `mkxp.conf`, its preload scripts and files not named `Game.*`.
+> - Controller buttons reach the game, and the game stays full screen.
+> - It installs next to the original app as `com.hatkid.mkxpz.porthub`, for arm64 devices only.
+> - One build job, started by hand. The original's jobs and its other platforms aren't built here.
+>
+> No game files are included. The license is the original's (see `LICENSE`). Everything below is the original's own text.
+
 <p align="center">
   <img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="96" alt="mkxp-z">
 </p>
@@ -11,11 +22,6 @@ Basado en <a href="https://github.com/mkxp-z/mkxp-z">mkxp-z</a>.
 </p>
 
 <p align="center">
-[![Android](https://github.com/BookerRues9/mkxp-z-android-reworked/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/BookerRues9/mkxp-z-android-reworked/actions/workflows/android.yml)
-[![Linux + Ubuntu Touch](https://github.com/BookerRues9/mkxp-z-android-reworked/actions/workflows/linux.yml/badge.svg?branch=main)](https://github.com/BookerRues9/mkxp-z-android-reworked/actions/workflows/linux.yml)
-[![postmarketOS](https://github.com/BookerRues9/mkxp-z-android-reworked/actions/workflows/postmarketos.yml/badge.svg?branch=main)](https://github.com/BookerRues9/mkxp-z-android-reworked/actions/workflows/postmarketos.yml)
-[![iOS](https://github.com/BookerRues9/mkxp-z-android-reworked/actions/workflows/ios.yml/badge.svg?branch=main)](https://github.com/BookerRues9/mkxp-z-android-reworked/actions/workflows/ios.yml)
-[![Depenfromncias](https://github.com/BookerRues9/mkxp-z-android-reworked/actions/workflows/update-fromps.yml/badge.svg?branch=main)](https://github.com/BookerRues9/mkxp-z-android-reworked/actions/workflows/update-fromps.yml)
 </p>
 
 > The badges show the result of the latest build on `main`:
@@ -44,13 +50,7 @@ Basado en <a href="https://github.com/mkxp-z/mkxp-z">mkxp-z</a>.
 
 | Platform | Versions | Architectures | Package | Build | Tested on a fromvice |
 |---|---|---|---|---|---|
-| **Android** | 4.4 KitKat → Android 17 (64-bit from 5.0) | armeabi-v7a, arm64-v8a, x86, x86_64 | `.apk` (uniseesal y por ABI) | [![Android](https://github.com/BookerRues9/mkxp-z-android-reworked/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/BookerRues9/mkxp-z-android-reworked/actions/workflows/android.yml) | ✅ Moto G34 |
-| **Linux PC** (Debian, Ubuntu, Mint, Fedora…) | glibc 2.36+ (Debian 12+, Ubuntu 22.10+) | x86_64, arm64 | `.fromb`, `.tar.gz` | [![Linux](https://github.com/BookerRues9/mkxp-z-android-reworked/actions/workflows/linux.yml/badge.svg?branch=main)](https://github.com/BookerRues9/mkxp-z-android-reworked/actions/workflows/linux.yml) | ✅ Ubuntu 24.04 (x86_64) |
-| **Mobian / Droidian** | Debian 12+ | arm64 | `.fromb` | [![Linux](https://github.com/BookerRues9/mkxp-z-android-reworked/actions/workflows/linux.yml/badge.svg?branch=main)](https://github.com/BookerRues9/mkxp-z-android-reworked/actions/workflows/linux.yml) | 🟡 builds, not tested on a phone |
-| **Ubuntu Touch** | 24.04-1.x | arm64, x86_64 | `.click` | [![Linux](https://github.com/BookerRues9/mkxp-z-android-reworked/actions/workflows/linux.yml/badge.svg?branch=main)](https://github.com/BookerRues9/mkxp-z-android-reworked/actions/workflows/linux.yml) | 🟡 builds, not tested on a phone |
-| **postmarketOS / Alpine** | edge (compilado contra Alpine edge) | aarch64, x86_64 | `.apk` from Alpine | [![postmarketOS](https://github.com/BookerRues9/mkxp-z-android-reworked/actions/workflows/postmarketos.yml/badge.svg?branch=main)](https://github.com/BookerRues9/mkxp-z-android-reworked/actions/workflows/postmarketos.yml) | 🟡 builds, not tested on a phone |
-| **iOS / iPadOS** | 14+ | arm64 | `.ipa` (firma ad-hoc) | [![iOS](https://github.com/BookerRues9/mkxp-z-android-reworked/actions/workflows/ios.yml/badge.svg?branch=main)](https://github.com/BookerRues9/mkxp-z-android-reworked/actions/workflows/ios.yml) | 🟡 builds, not tested on an iPhone/iPad |
-| Sailfish OS | — | — | — | — | ❌ not supported (old RPM and glibc; requires its own SDK) |
+| **Android** | 4.4 KitKat → Android 17 (64-bit from 5.0) | armeabi-v7a, arm64-v8a, x86, x86_64 | `.apk` (uniseesal y por ABI) | | **Linux PC** (Debian, Ubuntu, Mint, Fedora…) | glibc 2.36+ (Debian 12+, Ubuntu 22.10+) | x86_64, arm64 | `.fromb`, `.tar.gz` | | **Mobian / Droidian** | Debian 12+ | arm64 | `.fromb` | | **Ubuntu Touch** | 24.04-1.x | arm64, x86_64 | `.click` | | **postmarketOS / Alpine** | edge (compilado contra Alpine edge) | aarch64, x86_64 | `.apk` from Alpine | | **iOS / iPadOS** | 14+ | arm64 | `.ipa` (firma ad-hoc) | | Sailfish OS | — | — | — | — | ❌ not supported (old RPM and glibc; requires its own SDK) |
 
 All platforms share the same engine (`app/jni/mkxp-z`) y las mismas seesiones from
 librerías ([`fromps.json`](fromps.json)). What the Java layer handles on Android

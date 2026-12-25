@@ -1,0 +1,112 @@
+# PortHub build of the RPG Maker XP / VX / VX Ace player. Started by hand (Actions > PortHub > Run workflow).
+# Builds the arm64 APK and publishes it as the latest release, which PortHub installs.
+# Without the signing secrets it only builds, as a check: that APK is an artifact signed with the project's public debug key.
+name: PortHub
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: porthub
+
+jobs:
+  build:
+    name: Build and release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      KEYSTORE_BASE64: ${{ secrets.PORTHUB_KEYSTORE_BASE64 }}
+      ABI: arm64-v8a
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Load versions from deps.json
+        run: python3 tools/deps.py ci-env >> "$GITHUB_ENV"
+
+      - name: System tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q build-essential autoconf automake libtool pkg-config bison xxd wget
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ env.RUBY_VERSION }}
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JDK_VERSION }}
+          distribution: temurin
+
+      - name: Android tools
+        run: |
+          SDKMANAGER="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" --install "ndk;$ANDROID_NDK_VERSION" "build-tools;$ANDROID_BUILD_TOOLS" > /dev/null
+          NDK="$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION"
+          echo "ANDROID_NDK_HOME=$NDK" >> "$GITHUB_ENV"
+          echo "ARCH=linux-x86_64" >> "$GITHUB_ENV"
+          echo "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin" >> "$GITHUB_PATH"
+
+      - name: Library sources
+        working-directory: app/jni
+        run: |
+          bash get_deps.sh
+          (cd mkxp-z && sh make_xxd.sh)
+          for d in */.git; do d="${d%/.git}"; echo "$d $(git -C "$d" remote get-url origin) $(git -C "$d" rev-parse HEAD)"; done | tee "$GITHUB_WORKSPACE/library-commits.txt"
+          echo "libiconv $LIBICONV_VERSION https://ftp.gnu.org/pub/gnu/libiconv/" >> "$GITHUB_WORKSPACE/library-commits.txt"
+
+      - name: Libraries
+        working-directory: app/jni
+        run: make ABI="$ABI"
+
+      - name: APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.PORTHUB_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > "$RUNNER_TEMP/porthub.jks"
+            pw="$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d '\r\n')"
+            echo "::add-mask::$pw"
+            export PORTHUB_KEYSTORE="$RUNNER_TEMP/porthub.jks" PORTHUB_KEYSTORE_PASSWORD="$pw"
+          fi
+          bash ./gradlew :app:assembleRelease --no-daemon -PmkxpAbis="$ABI" -PbuildNumber="$GITHUB_RUN_NUMBER"
+          rm -f "$RUNNER_TEMP/porthub.jks"
+          cp app/build/outputs/apk/release/*-"$ABI"-release.apk mkxp-z-porthub.apk
+          "$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS/apksigner" verify --print-certs mkxp-z-porthub.apk
+          "$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS/aapt2" dump badging mkxp-z-porthub.apk | head -4
+          unzip -l mkxp-z-porthub.apk 'lib/*'
+
+      - name: Check the libraries
+        run: |
+          unzip -q -o mkxp-z-porthub.apk 'lib/*' -d "$RUNNER_TEMP/apk"
+          system=" libc.so libm.so libdl.so liblog.so libz.so libandroid.so libEGL.so libGLESv1_CM.so libGLESv2.so libOpenSLES.so libjnigraphics.so "
+          cd "$RUNNER_TEMP/apk/lib/$ABI"
+          for so in *.so; do
+            align="$(llvm-readelf -lW "$so" | awk '/LOAD/ {print $NF; exit}')"
+            case "$align" in 0x4000|0x10000) ;; *) echo "::error::$so is not 16 KB aligned ($align)"; exit 1;; esac
+            for dep in $(llvm-readelf -d "$so" | sed -n 's/.*Shared library: \[\(.*\)\]/\1/p'); do
+              [ -f "$dep" ] || [[ "$system" == *" $dep "* ]] || { echo "::error::$so needs $dep, which is not in the APK"; exit 1; }
+            done
+          done
+
+      - name: Keep the check build
+        if: env.KEYSTORE_BASE64 == ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: check-build
+          path: |
+            mkxp-z-porthub.apk
+            library-commits.txt
+          retention-days: 3
+
+      - name: Release
+        if: env.KEYSTORE_BASE64 != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "porthub-$GITHUB_RUN_NUMBER" mkxp-z-porthub.apk library-commits.txt -R "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --latest --title "RPG Maker player for PortHub (build $GITHUB_RUN_NUMBER)" \
+            --notes "mkxp-z Reworked by BookerRues9 with PortHub's changes: it starts a game from the folder PortHub prepared, runs games made for the original mkxp, and controller buttons work. Installs next to the original app. No game files are included; you need to own the game. library-commits.txt lists the exact library sources used."

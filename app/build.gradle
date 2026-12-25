@@ -21,8 +21,10 @@ android {
         // Android 4.4 KitKat (32-bit ABIs). 64-bit ABIs need Android 5.0+.
         minSdk = 19
         targetSdk = 37
-        versionCode = 30
-        versionName = '0.3.0'
+        // -PbuildNumber: PortHub's builds count on from 1000
+        def build = project.findProperty('buildNumber')
+        versionCode = build ? 1000 + build.toString().toInteger() : 30
+        versionName = build ? "0.3.0-porthub.$build" : '0.3.0'
 
         externalNativeBuild {
             ndkBuild {
@@ -42,6 +44,15 @@ android {
             keyAlias = 'androiddebugkey'
             keyPassword = 'android'
         }
+        // PortHub's releases: the key comes from the build job's secrets
+        if (System.getenv('PORTHUB_KEYSTORE')) {
+            porthub {
+                storeFile = file(System.getenv('PORTHUB_KEYSTORE'))
+                storePassword = System.getenv('PORTHUB_KEYSTORE_PASSWORD')
+                keyAlias = 'porthub'
+                keyPassword = System.getenv('PORTHUB_KEYSTORE_PASSWORD')
+            }
+        }
     }
 
     buildTypes {
@@ -50,7 +61,7 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             // Sign with the debug key when no release key is configured, so
             // the APK produced by CI can be installed directly.
-            signingConfig = signingConfigs.debug
+            signingConfig = System.getenv('PORTHUB_KEYSTORE') ? signingConfigs.porthub : signingConfigs.debug
         }
 
         debug {
