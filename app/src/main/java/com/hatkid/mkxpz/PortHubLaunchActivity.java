@@ -7,6 +7,9 @@ import android.os.Bundle;
 import android.os.Environment;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
 
 /**
  * PortHub's entry point: PortHub starts this with the folder of a game it prepared
@@ -58,7 +61,7 @@ public class PortHubLaunchActivity extends Activity
             finish();
             return;
         }
-        // The app's own folder needs no permission
+        // Some devices let the player in without the permission
         if (Storage.hasAccess(this) || usable(new File(path))) {
             openGame();
             return;
@@ -76,10 +79,33 @@ public class PortHubLaunchActivity extends Activity
             .show();
     }
 
+    /**
+     * Whether the game can run from this folder without the permission. Being able to list it says little: Android may
+     * show the folder and hide or refuse the files. So read each file beside the game's, and write one.
+     */
     private static boolean usable(File dir)
     {
-        String[] names = dir.list();
-        return names != null && names.length > 0 && dir.canWrite();
+        File[] entries = dir.listFiles();
+        if (entries == null)
+            return false;
+        boolean any = false;
+        for (File f : entries) {
+            if (!f.isFile())
+                continue;
+            try (FileInputStream in = new FileInputStream(f)) {
+                in.read();
+                any = true;
+            } catch (IOException e) {
+                return false;
+            }
+        }
+        File trial = new File(dir, ".porthub-write-test");
+        try (FileOutputStream out = new FileOutputStream(trial)) {
+            out.write(1);
+        } catch (IOException e) {
+            return false;
+        }
+        return trial.delete() && any;
     }
 
     private void openGame()
