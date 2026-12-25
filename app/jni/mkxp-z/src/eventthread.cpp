@@ -700,6 +700,12 @@ void EventThread::requestTerminate()
 
 void EventThread::requestFullscreenMode(bool mode)
 {
+#ifdef __ANDROID__
+	/* Always full screen. Games made for a PC switch at start to get there, which
+	 * would bring Android's bars back here. */
+	if (!mode)
+		return;
+#endif
 	if (mode == fullscreen)
 		return;
 

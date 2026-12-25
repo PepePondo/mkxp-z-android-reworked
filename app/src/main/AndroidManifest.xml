@@ -73,6 +73,13 @@
             </intent-filter>
         </activity>
 
+        <!-- PortHub opens a game it prepared -->
+        <activity
+            android:name=".PortHubLaunchActivity"
+            android:theme="@style/LauncherTheme"
+            android:excludeFromRecents="true"
+            android:exported="true" />
+
         <!-- Game (mkxp-z / SDL). Separate process: it exits the process on quit. -->
         <activity
             android:name=".MainActivity"

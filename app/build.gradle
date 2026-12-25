@@ -17,7 +17,7 @@ android {
     ndkVersion = '25.2.9519653'
 
     defaultConfig {
-        applicationId = 'com.hatkid.mkxpz'
+        applicationId = 'com.hatkid.mkxpz.porthub'
         // Android 4.4 KitKat (32-bit ABIs). 64-bit ABIs need Android 5.0+.
         minSdk = 19
         targetSdk = 37
@@ -88,9 +88,14 @@ android {
         checkReleaseBuilds = false
     }
 
-    externalNativeBuild {
-        ndkBuild {
-            path = file('jni/Android.mk')
+    // -PprebuiltLibs=<folder with arm64-v8a/*.so>: package libraries that were built elsewhere
+    if (project.hasProperty('prebuiltLibs')) {
+        sourceSets.main.jniLibs.srcDirs = [project.property('prebuiltLibs')]
+    } else {
+        externalNativeBuild {
+            ndkBuild {
+                path = file('jni/Android.mk')
+            }
         }
     }
 }

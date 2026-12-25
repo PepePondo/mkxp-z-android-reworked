@@ -221,8 +221,10 @@ public class MainActivity extends SDLActivity
             id = "default";
         mGameId = id;
 
-        // Game analyzer: engine, scripts file and compatibility patches
-        try {
+        String exec = MkxpConf.execName(new File(path));
+        // Game analyzer: engine, scripts file and compatibility patches. It only knows games
+        // whose files are named Game.*, and would write a Game.ini for others.
+        if (exec == null) try {
             mAnalysis = GameAnalyzer.loadOrAnalyze(this, new File(path), id, false);
             if (rgss <= 0)
                 rgss = mAnalysis.optInt("rgssVersion", 0);
@@ -257,6 +259,15 @@ public class MainActivity extends SDLActivity
                 conf.put("windowTitle", title);
             }
             JSONArray preload = new JSONArray();
+            if (exec != null)
+                conf.put("execName", exec);
+            boolean madeForMkxp = MkxpConf.exists(new File(path));
+            if (madeForMkxp) {
+                File script = extractAsset("patches/mkxp_names.rb", "patch_mkxp_names.rb");
+                if (script != null)
+                    preload.put(script.getAbsolutePath());
+                MkxpConf.apply(new File(path), conf, preload);
+            }
             // Real fullscreen: hides status and navigation bars (immersive)
             conf.put("fullscreen", true);
             // Mobile GPU drivers often need these to draw tilemaps/text right
@@ -270,7 +281,8 @@ public class MainActivity extends SDLActivity
                 conf.put("frameSkip", false);
                 conf.put("smoothScaling", false);
             }
-            if (mAnalysis != null && GameAnalyzer.contains(mAnalysis.optJSONArray("patches"), "win32api")) {
+            // A game made for mkxp brings its own Win32API
+            if (!madeForMkxp && mAnalysis != null && GameAnalyzer.contains(mAnalysis.optJSONArray("patches"), "win32api")) {
                 File script = extractAsset("patches/win32api.rb", "patch_win32api.rb");
                 if (script != null)
                     preload.put(script.getAbsolutePath());

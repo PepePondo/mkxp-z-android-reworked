@@ -200,6 +200,11 @@ public class Gamepad
 
         int keycode = evt.getKeyCode();
 
+        // A controller's own buttons mean nothing as keyboard keys: SDL passes them to
+        // mkxp-z, which has bindings for them (keybindings.cpp)
+        if (KeyEvent.isGamepadButton(keycode))
+            return false;
+
         switch (evt.getAction())
         {
             case MotionEvent.ACTION_DOWN:
